@@ -1045,26 +1045,26 @@ TEST_F(LogDataStoreTest, require_that_lid_space_can_be_compacted_and_entries_fro
     }
 }
 
-TEST_F(LogDataStoreTest, require_that_entries_are_readable_after_prefetch_with_memory_mapped_reads) {
+TEST_F(LogDataStoreTest, require_that_entries_are_readable_after_advise_will_read_with_memory_mapped_reads) {
     TuneFileSummary tune;
     tune._randRead.setWantMemoryMap();
-    auto     dirName = build_testdata() + "/prefetch";
+    auto     dirName = build_testdata() + "/advise_will_read";
     Fixture  f(dirName, true, 4_Ki * 2, tune);
     uint32_t lastFrozenLid = f.writeUntilNewChunk(1);
     f.write(lastFrozenLid + 1);
     f.flush();
     f.write(lastFrozenLid + 2);
     std::set<uint32_t>    stored;
-    IDataStore::LidVector toPrefetch;
+    IDataStore::LidVector toAdvise;
     for (uint32_t lid = 1; lid <= lastFrozenLid + 2; ++lid) {
         stored.insert(lid);
-        toPrefetch.push_back(lid);
+        toAdvise.push_back(lid);
     }
-    toPrefetch.push_back(lastFrozenLid + 100);
+    toAdvise.push_back(lastFrozenLid + 100);
 
-    f.store.prefetch(toPrefetch);
+    f.store.advise_will_read(toAdvise);
 
-    f.assertContent(stored, lastFrozenLid + 3, 1024, "after prefetch");
+    f.assertContent(stored, lastFrozenLid + 3, 1024, "after advise_will_read");
 }
 
 TEST_F(LogDataStoreTest, require_that_getLid_is_protected_by_docIdLimit) {

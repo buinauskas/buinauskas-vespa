@@ -33,8 +33,8 @@ std::unique_ptr<const IDocsumStoreDocument> DocumentStoreAdapter::get_document(u
     return std::make_unique<DocsumStoreDocument>(std::move(document));
 }
 
-void DocumentStoreAdapter::prefetch(const std::vector<uint32_t>& docIds) {
-    _docStore.prefetch(docIds);
+void DocumentStoreAdapter::advise_will_read(const std::vector<uint32_t>& docIds) {
+    _docStore.advise_will_read(docIds);
 }
 
 } // namespace proton

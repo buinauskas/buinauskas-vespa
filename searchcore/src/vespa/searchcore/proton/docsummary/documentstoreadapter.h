@@ -17,7 +17,7 @@ public:
     ~DocumentStoreAdapter() override;
 
     std::unique_ptr<const search::docsummary::IDocsumStoreDocument> get_document(uint32_t docId) override;
-    void prefetch(const std::vector<uint32_t>& docIds) override;
+    void advise_will_read(const std::vector<uint32_t>& docIds) override;
 };
 
 } // namespace proton

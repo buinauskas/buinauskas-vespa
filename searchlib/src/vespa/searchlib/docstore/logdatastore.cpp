@@ -217,13 +217,13 @@ ssize_t LogDataStore::read(uint32_t lid, vespalib::DataBuffer& buffer) const {
     return sz;
 }
 
-void LogDataStore::prefetch(const LidVector& lids) const {
+void LogDataStore::advise_will_read(const LidVector& lids) const {
     auto guard(_genHandler.takeGuard());
     for (uint32_t lid : lids) {
         if (lid < getDocIdLimit()) {
             LidInfo li = vespalib::atomic::load_ref_acquire(_lidInfo.acquire_elem_ref(lid));
             if (!li.empty() && li.valid()) {
-                _fileChunks[li.getFileId()]->prefetch(li.getChunkId());
+                _fileChunks[li.getFileId()]->advise_will_read(li.getChunkId());
             }
         }
     }

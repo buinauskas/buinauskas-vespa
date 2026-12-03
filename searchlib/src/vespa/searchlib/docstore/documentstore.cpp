@@ -185,9 +185,9 @@ std::unique_ptr<document::Document> DocumentStore::read(DocumentIdT lid, const D
     return std::unique_ptr<document::Document>();
 }
 
-void DocumentStore::prefetch(const LidVector& lids) const {
+void DocumentStore::advise_will_read(const LidVector& lids) const {
     if (!useCache()) {
-        _backingStore.prefetch(lids);
+        _backingStore.advise_will_read(lids);
         return;
     }
     LidVector uncached;
@@ -197,7 +197,7 @@ void DocumentStore::prefetch(const LidVector& lids) const {
             uncached.push_back(lid);
         }
     }
-    _backingStore.prefetch(uncached);
+    _backingStore.advise_will_read(uncached);
 }
 
 void DocumentStore::write(uint64_t syncToken, DocumentIdT lid, const document::Document& doc) {

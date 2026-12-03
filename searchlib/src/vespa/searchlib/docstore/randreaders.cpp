@@ -21,10 +21,11 @@ namespace search {
 namespace {
 
 void advise_will_need(const FastOS_FileInterface& file, size_t offset, size_t sz) {
-    if ((sz == 0) || (file.MemoryMapPtr(offset) == nullptr) || (file.MemoryMapPtr(offset + sz - 1) == nullptr)) {
+    const void* mapped = file.MemoryMapPtr(offset);
+    if ((sz == 0) || (mapped == nullptr) || (file.MemoryMapPtr(offset + sz - 1) == nullptr)) {
         return;
     }
-    const auto start = reinterpret_cast<uintptr_t>(file.MemoryMapPtr(offset));
+    const auto start = reinterpret_cast<uintptr_t>(mapped);
     const auto page_start = start & ~(static_cast<uintptr_t>(getpagesize()) - 1);
     posix_madvise(reinterpret_cast<void*>(page_start), start + sz - page_start, POSIX_MADV_WILLNEED);
 }
@@ -98,7 +99,7 @@ FileRandRead::FSP MMapRandRead::read(size_t offset, vespalib::DataBuffer& buffer
     return FSP();
 }
 
-void MMapRandRead::prefetch(size_t offset, size_t sz) const {
+void MMapRandRead::advise_will_read(size_t offset, size_t sz) const {
     advise_will_need(*_file, offset, sz);
 }
 
@@ -149,7 +150,7 @@ FileRandRead::FSP MMapRandReadDynamic::read(size_t offset, vespalib::DataBuffer&
     return file;
 }
 
-void MMapRandReadDynamic::prefetch(size_t offset, size_t sz) const {
+void MMapRandReadDynamic::advise_will_read(size_t offset, size_t sz) const {
     FSP file(_holder.get());
     advise_will_need(*file, offset, sz);
 }

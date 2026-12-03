@@ -24,7 +24,7 @@ public:
      **/
     virtual std::unique_ptr<const IDocsumStoreDocument> get_document(uint32_t docid) = 0;
 
-    virtual void prefetch(const std::vector<uint32_t>&) {}
+    virtual void advise_will_read(const std::vector<uint32_t>&) {}
 };
 
 } // namespace search::docsummary

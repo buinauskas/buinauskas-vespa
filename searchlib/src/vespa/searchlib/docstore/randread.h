@@ -19,7 +19,7 @@ public:
     using FSP = std::shared_ptr<FastOS_FileInterface>;
     virtual ~FileRandRead() = default;
     virtual FSP read(size_t offset, vespalib::DataBuffer& buffer, size_t sz) = 0;
-    virtual void prefetch(size_t, size_t) const {}
+    virtual void advise_will_read(size_t, size_t) const {}
     virtual int64_t getSize() const = 0;
 };
 

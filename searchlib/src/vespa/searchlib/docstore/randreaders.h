@@ -31,7 +31,7 @@ public:
     MMapRandRead(const std::string& fileName, int mmapFlags, int fadviseOptions);
     ~MMapRandRead() override;
     FSP read(size_t offset, vespalib::DataBuffer& buffer, size_t sz) override;
-    void prefetch(size_t offset, size_t sz) const override;
+    void advise_will_read(size_t offset, size_t sz) const override;
     int64_t getSize() const override;
     const void* getMapping();
 
@@ -44,7 +44,7 @@ public:
     MMapRandReadDynamic(const std::string& fileName, int mmapFlags, int fadviseOptions);
     ~MMapRandReadDynamic() override;
     FSP read(size_t offset, vespalib::DataBuffer& buffer, size_t sz) override;
-    void prefetch(size_t offset, size_t sz) const override;
+    void advise_will_read(size_t offset, size_t sz) const override;
     int64_t getSize() const override;
 
 private:

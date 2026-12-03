@@ -72,7 +72,7 @@ vespalib::Slime::UP DocsumContext::createSlimeReply() {
     const Symbol docsumSym = response->insert(DOCSUM);
     _docsumState._omit_summary_features = (rci.res_class == nullptr) || rci.res_class->omit_summary_features();
     if ((rci.res_class != nullptr) && !rci.all_fields_generated && (_docsumState._docsumbuf.size() > 1)) {
-        _docsumStore.prefetch(_docsumState._docsumbuf);
+        _docsumStore.advise_will_read(_docsumState._docsumbuf);
     }
     uint32_t num_ok(0);
     for (uint32_t docId : _docsumState._docsumbuf) {

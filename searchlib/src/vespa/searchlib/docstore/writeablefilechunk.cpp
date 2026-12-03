@@ -300,11 +300,7 @@ ssize_t WriteableFileChunk::read(uint32_t lid, SubChunkId chunkId, vespalib::Dat
     return FileChunk::read(lid, chunkId, chunkInfo, buffer);
 }
 
-void WriteableFileChunk::prefetch(SubChunkId chunkId) const {
-    if (frozen()) {
-        FileChunk::prefetch(chunkId);
-        return;
-    }
+void WriteableFileChunk::advise_will_read(SubChunkId chunkId) const {
     ChunkInfo chunkInfo;
     {
         std::lock_guard guard(_lock);
@@ -313,7 +309,7 @@ void WriteableFileChunk::prefetch(SubChunkId chunkId) const {
         }
         chunkInfo = _chunkInfo[chunkId];
     }
-    FileChunk::prefetch(chunkInfo);
+    FileChunk::advise_will_read(chunkInfo);
 }
 
 void WriteableFileChunk::internalFlush(uint32_t chunkId, uint64_t serialNum, CpuUsage::Category cpu_category) {
