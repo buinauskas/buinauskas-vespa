@@ -27,6 +27,7 @@ import org.eclipse.jetty.server.handler.ContextHandlerCollection;
 import org.eclipse.jetty.server.handler.ErrorHandler;
 import org.eclipse.jetty.server.handler.StatisticsHandler;
 import org.eclipse.jetty.server.handler.gzip.GzipHandler;
+import org.eclipse.jetty.util.compression.DeflaterPool;
 import org.eclipse.jetty.util.thread.QueuedThreadPool;
 
 import javax.management.remote.JMXServiceURL;
@@ -43,6 +44,7 @@ import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
+import java.util.zip.Deflater;
 
 /**
  * @author Simon Thoresen Hult
@@ -159,6 +161,10 @@ public class JettyHttpServer extends AbstractResource implements ServerProvider 
     }
 
     private static void configureJettyThreadpool(Server server, ServerConfig config) {
+        int responseCompressionLevel = config.responseCompressionLevel();
+        if (responseCompressionLevel < Deflater.DEFAULT_COMPRESSION || responseCompressionLevel > Deflater.BEST_COMPRESSION)
+            throw new IllegalArgumentException("responseCompressionLevel must be between -1 and 9: " + responseCompressionLevel);
+
         int cpus = Runtime.getRuntime().availableProcessors();
         QueuedThreadPool pool = (QueuedThreadPool) server.getThreadPool();
         int maxThreads = config.maxWorkerThreads() > 0 ? config.maxWorkerThreads() : 16 + cpus;
@@ -166,6 +172,8 @@ public class JettyHttpServer extends AbstractResource implements ServerProvider 
         int minThreads = config.minWorkerThreads() >= 0 ? config.minWorkerThreads() : 16 + cpus;
         pool.setMinThreads(minThreads);
         log.info(Text.format("Threadpool size: min=%d, max=%d", minThreads, maxThreads));
+        if (responseCompressionLevel != Deflater.DEFAULT_COMPRESSION)
+            server.addBean(new DeflaterPool(maxThreads, responseCompressionLevel, true));
     }
 
     private static JMXServiceURL createJmxLoopbackOnlyServiceUrl(int port) {

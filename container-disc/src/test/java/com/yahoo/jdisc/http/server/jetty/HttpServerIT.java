@@ -73,6 +73,7 @@ import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+import java.util.zip.Deflater;
 
 import static com.yahoo.jdisc.Response.Status.BAD_REQUEST;
 import static com.yahoo.jdisc.Response.Status.GATEWAY_TIMEOUT;
@@ -635,6 +636,25 @@ public class HttpServerIT {
         response.expectStatusCode(is(OK))
                 .expectContent(startsWith('{' + requestContent + "=[]}"));
         assertTrue(driver.close());
+    }
+
+    @Test
+    void requireThatGzipUsesTheConfiguredCompressionLevel() throws IOException {
+        int responseSize = 1024;
+        var config = new ServerConfig.Builder().responseCompressionLevel(Deflater.NO_COMPRESSION);
+        var driver = JettyTestDriver.newConfiguredInstance(new ReadThenRespondRequestHandler(responseSize),
+                                                            config, new ConnectorConfig.Builder());
+        try (var client = HttpClients.custom().disableContentCompression().build()) {
+            var request = new HttpGet(driver.client().newUri("/status.html"));
+            request.addHeader("Accept-Encoding", "gzip");
+            int gzipSize = client.execute(request, response -> {
+                assertEquals("gzip", response.getFirstHeader("Content-Encoding").getValue());
+                return EntityUtils.toByteArray(response.getEntity()).length;
+            });
+            assertTrue(gzipSize > responseSize);
+        } finally {
+            assertTrue(driver.close());
+        }
     }
 
     @Test
