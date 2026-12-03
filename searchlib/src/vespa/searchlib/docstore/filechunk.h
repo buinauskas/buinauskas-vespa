@@ -130,6 +130,7 @@ public:
     virtual void updateLidMap(const unique_lock& guard, ISetLid& lidMap, uint64_t serialNum, uint32_t docIdLimit);
     virtual ssize_t read(uint32_t lid, SubChunkId chunk, vespalib::DataBuffer& buffer) const;
     virtual void read(LidInfoWithLidV::const_iterator begin, size_t count, IBufferVisitor& visitor) const;
+    virtual void prefetch(SubChunkId chunkId) const;
     void remove(uint32_t lid, uint32_t size);
     virtual size_t getDiskFootprint() const;
     virtual uint64_t get_size_on_disk() const;
@@ -247,6 +248,7 @@ protected:
     void setNumUniqueBuckets(size_t numUniqueBuckets) { _numUniqueBuckets = numUniqueBuckets; }
     ssize_t read(uint32_t lid, SubChunkId chunkId, const ChunkInfo& chunkInfo, vespalib::DataBuffer& buffer) const;
     void read(LidInfoWithLidV::const_iterator begin, size_t count, ChunkInfo ci, IBufferVisitor& visitor) const;
+    void prefetch(const ChunkInfo& chunkInfo) const;
     static uint32_t readDocIdLimit(vespalib::GenericHeader& header);
     static void writeDocIdLimit(vespalib::GenericHeader& header, uint32_t docIdLimit);
 

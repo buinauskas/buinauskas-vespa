@@ -908,14 +908,15 @@ struct Fixture {
 
     uint64_t nextSerialNum() { return ++serialNum; }
 
-    Fixture(const std::string& dirName, bool dirCleanup = true, size_t maxFileSize = 4_Ki * 2)
+    Fixture(const std::string& dirName, bool dirCleanup = true, size_t maxFileSize = 4_Ki * 2,
+            const TuneFileSummary& tune = TuneFileSummary())
         : executor(1),
           dir(dirName),
           serialNum(0),
           fileHeaderCtx(),
           tlSyncer(),
-          store(executor, dirName, getBasicConfig(maxFileSize), GrowStrategy(), TuneFileSummary(), fileHeaderCtx,
-                tlSyncer, nullptr) {
+          store(executor, dirName, getBasicConfig(maxFileSize), GrowStrategy(), tune, fileHeaderCtx, tlSyncer,
+                nullptr) {
         dir.cleanup(dirCleanup);
         serialNum = store.lastSyncToken();
     }
@@ -1042,6 +1043,28 @@ TEST_F(LogDataStoreTest, require_that_lid_space_can_be_compacted_and_entries_fro
         Fixture f(tmp3);
         f.assertContent({10, 20, 30, 31, 32, 33, 99, 300}, 301, 1024, "reload");
     }
+}
+
+TEST_F(LogDataStoreTest, require_that_entries_are_readable_after_prefetch_with_memory_mapped_reads) {
+    TuneFileSummary tune;
+    tune._randRead.setWantMemoryMap();
+    auto     dirName = build_testdata() + "/prefetch";
+    Fixture  f(dirName, true, 4_Ki * 2, tune);
+    uint32_t lastFrozenLid = f.writeUntilNewChunk(1);
+    f.write(lastFrozenLid + 1);
+    f.flush();
+    f.write(lastFrozenLid + 2);
+    std::set<uint32_t>    stored;
+    IDataStore::LidVector toPrefetch;
+    for (uint32_t lid = 1; lid <= lastFrozenLid + 2; ++lid) {
+        stored.insert(lid);
+        toPrefetch.push_back(lid);
+    }
+    toPrefetch.push_back(lastFrozenLid + 100);
+
+    f.store.prefetch(toPrefetch);
+
+    f.assertContent(stored, lastFrozenLid + 3, 1024, "after prefetch");
 }
 
 TEST_F(LogDataStoreTest, require_that_getLid_is_protected_by_docIdLimit) {

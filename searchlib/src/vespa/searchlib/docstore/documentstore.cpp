@@ -185,6 +185,21 @@ std::unique_ptr<document::Document> DocumentStore::read(DocumentIdT lid, const D
     return std::unique_ptr<document::Document>();
 }
 
+void DocumentStore::prefetch(const LidVector& lids) const {
+    if (!useCache()) {
+        _backingStore.prefetch(lids);
+        return;
+    }
+    LidVector uncached;
+    uncached.reserve(lids.size());
+    for (DocumentIdT lid : lids) {
+        if (!_cache->hasKey(lid)) {
+            uncached.push_back(lid);
+        }
+    }
+    _backingStore.prefetch(uncached);
+}
+
 void DocumentStore::write(uint64_t syncToken, DocumentIdT lid, const document::Document& doc) {
     nbostream stream(12345);
     doc.serialize(stream);

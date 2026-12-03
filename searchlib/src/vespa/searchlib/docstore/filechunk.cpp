@@ -415,6 +415,16 @@ ssize_t FileChunk::read(uint32_t lid, SubChunkId chunkId, const ChunkInfo& chunk
     return chunk.read(lid, buffer);
 }
 
+void FileChunk::prefetch(SubChunkId chunkId) const {
+    if (chunkId < _chunkInfo.size()) {
+        prefetch(_chunkInfo[chunkId]);
+    }
+}
+
+void FileChunk::prefetch(const ChunkInfo& chunkInfo) const {
+    _file->prefetch(chunkInfo.getOffset(), chunkInfo.getSize());
+}
+
 uint64_t FileChunk::readDataHeader(FileRandRead& datFile) {
     uint64_t dataHeaderLen(0);
     int64_t  fileSize = datFile.getSize();
