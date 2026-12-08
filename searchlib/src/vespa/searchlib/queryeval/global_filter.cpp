@@ -46,16 +46,14 @@ struct EmptyFilter : GlobalFilter {
 
 EmptyFilter::~EmptyFilter() = default;
 
-uint32_t next_true_bit(const BitVector& bits, uint32_t docid, uint32_t end) {
-    uint32_t limit = std::min(end, bits.size());
-    uint32_t start = std::max(docid, bits.getStartIndex());
-    if (start < limit) {
-        uint32_t next = bits.getNextTrueBit(start);
-        if (next < limit) {
-            return next;
-        }
+uint32_t first_set_bit_in_range(const BitVector& bits, uint32_t from, uint32_t end) {
+    uint32_t begin = std::max(from, bits.getStartIndex());
+    uint32_t stop = std::min(end, bits.size());
+    if (begin >= stop) {
+        return end;
     }
-    return end;
+    uint32_t found = bits.getNextTrueBit(begin);
+    return (found < stop) ? found : end;
 }
 
 struct BitVectorFilter : public GlobalFilter {
@@ -65,7 +63,9 @@ struct BitVectorFilter : public GlobalFilter {
     uint32_t size() const override { return vector->size(); }
     uint32_t count() const override { return vector->countTrueBits(); }
     bool check(uint32_t docid) const override { return vector->testBit(docid); }
-    uint32_t next_passing(uint32_t docid, uint32_t end) const override { return next_true_bit(*vector, docid, end); }
+    uint32_t next_passing(uint32_t docid, uint32_t end) const override {
+        return first_set_bit_in_range(*vector, docid, end);
+    }
 };
 
 struct MultiBitVectorFilter : public GlobalFilter {
@@ -90,10 +90,10 @@ struct MultiBitVectorFilter : public GlobalFilter {
         return vectors[i]->testBit(docid);
     }
     uint32_t next_passing(uint32_t docid, uint32_t end) const override {
-        for (const auto& bits : vectors) {
-            uint32_t next = next_true_bit(*bits, docid, end);
-            if (next < end) {
-                return next;
+        for (const auto& part : vectors) {
+            uint32_t found = first_set_bit_in_range(*part, docid, end);
+            if (found != end) {
+                return found;
             }
         }
         return end;
@@ -173,10 +173,12 @@ GlobalFilter::GlobalFilter() noexcept = default;
 GlobalFilter::~GlobalFilter() = default;
 
 uint32_t GlobalFilter::next_passing(uint32_t docid, uint32_t end) const {
-    while ((docid < end) && !check(docid)) {
-        ++docid;
+    for (; docid < end; ++docid) {
+        if (check(docid)) {
+            return docid;
+        }
     }
-    return std::min(docid, end);
+    return end;
 }
 
 std::shared_ptr<GlobalFilter> GlobalFilter::create() {

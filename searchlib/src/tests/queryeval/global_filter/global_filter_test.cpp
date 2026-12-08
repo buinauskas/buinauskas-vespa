@@ -29,6 +29,15 @@ TEST(GlobalFilterTest, create_can_make_inactive_filter) {
     EXPECT_FALSE(filter->is_active());
 }
 
+uint32_t expected_next_passing(uint32_t docid, uint32_t end, uint32_t nth, uint32_t limit) {
+    for (uint32_t i = std::max(docid, 1u); i < std::min(end, limit); ++i) {
+        if ((i % nth) == 0) {
+            return i;
+        }
+    }
+    return end;
+}
+
 void verify(const GlobalFilter& filter, uint32_t nth = 11, uint32_t limit = 100) {
     EXPECT_TRUE(filter.is_active());
     EXPECT_EQ(filter.size(), limit);
@@ -44,12 +53,7 @@ void verify(const GlobalFilter& filter, uint32_t nth = 11, uint32_t limit = 100)
     EXPECT_EQ(filter.count(), my_count);
     for (uint32_t end : {limit / 2, limit, limit + 10}) {
         for (uint32_t docid = 0; docid <= end; ++docid) {
-            uint32_t hit_limit = std::min(end, limit);
-            uint32_t expected = std::max(docid, 1u);
-            while ((expected < hit_limit) && ((expected % nth) != 0)) {
-                ++expected;
-            }
-            EXPECT_EQ(filter.next_passing(docid, end), (expected < hit_limit) ? expected : end);
+            EXPECT_EQ(filter.next_passing(docid, end), expected_next_passing(docid, end, nth, limit));
         }
     }
 }

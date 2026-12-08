@@ -52,19 +52,21 @@ public:
     void doSeek(uint32_t docId) override {
         double distanceLimit = params().distanceHeap.distanceLimit();
         while (__builtin_expect((docId < getEndId()), true)) {
-            if constexpr (strict && has_filter) {
+            if constexpr (has_filter && strict) {
                 docId = params().filter.next_passing(docId, getEndId());
                 if (docId >= getEndId()) {
                     break;
                 }
-            }
-            if ((!has_filter) || strict || params().filter.check(docId)) {
-                double d = computeDistance(docId, distanceLimit);
-                if (d <= distanceLimit) {
-                    _lastScore = d;
-                    setDocId(docId);
+            } else if constexpr (has_filter) {
+                if (!params().filter.check(docId)) {
                     return;
                 }
+            }
+            double d = computeDistance(docId, distanceLimit);
+            if (d <= distanceLimit) {
+                _lastScore = d;
+                setDocId(docId);
+                return;
             }
             if (strict) {
                 ++docId;
