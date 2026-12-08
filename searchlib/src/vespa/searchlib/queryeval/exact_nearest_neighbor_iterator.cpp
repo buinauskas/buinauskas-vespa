@@ -50,23 +50,19 @@ public:
     ~ExactNearestNeighborImpl() override;
 
     void doSeek(uint32_t docId) override {
+        if constexpr (strict && has_filter) {
+            seek_next_filtered_hit(docId);
+            return;
+        }
         double distanceLimit = params().distanceHeap.distanceLimit();
         while (__builtin_expect((docId < getEndId()), true)) {
-            if constexpr (has_filter && strict) {
-                docId = params().filter.next_passing(docId, getEndId());
-                if (docId >= getEndId()) {
-                    break;
-                }
-            } else if constexpr (has_filter) {
-                if (!params().filter.check(docId)) {
+            if ((!has_filter) || params().filter.check(docId)) {
+                double d = computeDistance(docId, distanceLimit);
+                if (d <= distanceLimit) {
+                    _lastScore = d;
+                    setDocId(docId);
                     return;
                 }
-            }
-            double d = computeDistance(docId, distanceLimit);
-            if (d <= distanceLimit) {
-                _lastScore = d;
-                setDocId(docId);
-                return;
             }
             if (strict) {
                 ++docId;
@@ -88,6 +84,21 @@ public:
     Trinary is_strict() const override { return strict ? Trinary::True : Trinary::False; }
 
 private:
+    void seek_next_filtered_hit(uint32_t docId) {
+        double distanceLimit = params().distanceHeap.distanceLimit();
+        for (docId = next_candidate(docId); docId < getEndId(); docId = next_candidate(docId + 1)) {
+            double d = computeDistance(docId, distanceLimit);
+            if (d <= distanceLimit) {
+                _lastScore = d;
+                setDocId(docId);
+                return;
+            }
+        }
+        setAtEnd();
+    }
+
+    uint32_t next_candidate(uint32_t docId) const { return params().filter.next_passing(docId, getEndId()); }
+
     double computeDistance(uint32_t docId, double limit) {
         return params().distance_calc->template calc_with_limit<has_single_subspace>(docId, limit);
     }
