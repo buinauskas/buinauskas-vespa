@@ -46,6 +46,18 @@ struct EmptyFilter : GlobalFilter {
 
 EmptyFilter::~EmptyFilter() = default;
 
+uint32_t next_true_bit(const BitVector& bits, uint32_t docid, uint32_t end) {
+    uint32_t limit = std::min(end, bits.size());
+    uint32_t start = std::max(docid, bits.getStartIndex());
+    if (start < limit) {
+        uint32_t next = bits.getNextTrueBit(start);
+        if (next < limit) {
+            return next;
+        }
+    }
+    return end;
+}
+
 struct BitVectorFilter : public GlobalFilter {
     std::unique_ptr<BitVector> vector;
     explicit BitVectorFilter(std::unique_ptr<BitVector> vector_in) noexcept : vector(std::move(vector_in)) {}
@@ -53,6 +65,7 @@ struct BitVectorFilter : public GlobalFilter {
     uint32_t size() const override { return vector->size(); }
     uint32_t count() const override { return vector->countTrueBits(); }
     bool check(uint32_t docid) const override { return vector->testBit(docid); }
+    uint32_t next_passing(uint32_t docid, uint32_t end) const override { return next_true_bit(*vector, docid, end); }
 };
 
 struct MultiBitVectorFilter : public GlobalFilter {
@@ -75,6 +88,15 @@ struct MultiBitVectorFilter : public GlobalFilter {
             ++i;
         }
         return vectors[i]->testBit(docid);
+    }
+    uint32_t next_passing(uint32_t docid, uint32_t end) const override {
+        for (const auto& bits : vectors) {
+            uint32_t next = next_true_bit(*bits, docid, end);
+            if (next < end) {
+                return next;
+            }
+        }
+        return end;
     }
 };
 
@@ -149,6 +171,13 @@ void insert_traces(Trace* trace, const std::vector<MakePart>& parts) {
 
 GlobalFilter::GlobalFilter() noexcept = default;
 GlobalFilter::~GlobalFilter() = default;
+
+uint32_t GlobalFilter::next_passing(uint32_t docid, uint32_t end) const {
+    while ((docid < end) && !check(docid)) {
+        ++docid;
+    }
+    return std::min(docid, end);
+}
 
 std::shared_ptr<GlobalFilter> GlobalFilter::create() {
     return std::make_shared<Inactive>();

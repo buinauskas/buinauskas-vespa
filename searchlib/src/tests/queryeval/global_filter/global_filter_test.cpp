@@ -42,6 +42,16 @@ void verify(const GlobalFilter& filter, uint32_t nth = 11, uint32_t limit = 100)
         }
     }
     EXPECT_EQ(filter.count(), my_count);
+    for (uint32_t end : {limit / 2, limit, limit + 10}) {
+        for (uint32_t docid = 0; docid <= end; ++docid) {
+            uint32_t hit_limit = std::min(end, limit);
+            uint32_t expected = std::max(docid, 1u);
+            while ((expected < hit_limit) && ((expected % nth) != 0)) {
+                ++expected;
+            }
+            EXPECT_EQ(filter.next_passing(docid, end), (expected < hit_limit) ? expected : end);
+        }
+    }
 }
 
 TEST(GlobalFilterTest, create_can_make_test_filter) {

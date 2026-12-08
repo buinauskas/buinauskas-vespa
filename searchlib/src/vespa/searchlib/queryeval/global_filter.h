@@ -38,6 +38,7 @@ public:
     virtual uint32_t size() const = 0;
     virtual uint32_t count() const = 0;
     virtual bool check(uint32_t docid) const = 0;
+    virtual uint32_t next_passing(uint32_t docid, uint32_t end) const;
     virtual ~GlobalFilter();
 
     const GlobalFilter* ptr_if_active() const { return is_active() ? this : nullptr; }
